@@ -1,5 +1,6 @@
 # regenerable / large outputs (see README "Regenerate everything")
 firmware/sim/out/
+firmware/sim/out_superres/
 firmware/build/
 board/glb/
 board/step/

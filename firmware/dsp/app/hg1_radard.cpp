@@ -7,7 +7,7 @@
 // scenario file (sim/gen_scenario.py) through the full reference chain.
 //
 //   hg1_radard --input sim/out/scenario.iq --out sim/out [--udp 127.0.0.1:47800]
-//              [--profile sim|production]
+//              [--profile sim|superres|production] [--superres 0|1]
 #include <chrono>
 #include <cmath>
 #include <cstdio>
@@ -82,12 +82,14 @@ static double fin(double v) { return std::isfinite(v) ? v : 0.0; }
 
 int main(int argc, char** argv) {
     std::string input, outdir = ".", udp, profile = "sim";
+    int superres = 1;
     for (int i = 1; i + 1 < argc; i += 2) {
         std::string k = argv[i], v = argv[i + 1];
         if (k == "--input") input = v;
         else if (k == "--out") outdir = v;
         else if (k == "--udp") udp = v;
         else if (k == "--profile") profile = v;
+        else if (k == "--superres") superres = std::stoi(v);
     }
     if (input.empty()) {
         std::fprintf(stderr, "usage: hg1_radard --input scenario.iq [--out dir] [--udp host:port]\n");
@@ -100,15 +102,19 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "bad scenario file\n");
         return 1;
     }
-    RadarConfig cfg = profile == "production" ? RadarConfig::production() : RadarConfig::sim_long_range();
+    RadarConfig cfg = profile == "production" ? RadarConfig::production()
+                      : profile == "superres"  ? RadarConfig::sim_superres()
+                                               : RadarConfig::sim_long_range();
+    cfg.sr.enable = superres != 0;
     if (int(sh.n_rx) != cfg.n_rx() || int(sh.n_chirps) != cfg.n_chirps || int(sh.n_samples) != cfg.n_samples) {
         std::fprintf(stderr, "scenario dimensions do not match profile '%s'\n", profile.c_str());
         return 1;
     }
     std::printf("HG-1 radard: profile=%s  %d RX x %d TX (virtual %d)  %d chirps x %d samples  "
-                "dR=%.2f m  Rmax=%.0f m  dV=%.2f m/s  Vamb=+-%.1f m/s\n",
+                "dR=%.2f m  Rmax=%.0f m  dV=%.2f m/s  Vamb=+-%.1f m/s  range super-res %s\n",
                 profile.c_str(), cfg.n_rx(), cfg.n_tx(), cfg.n_rx() * cfg.n_tx(), cfg.n_chirps,
-                cfg.n_samples, cfg.range_res(), cfg.r_max(), cfg.vel_res(), cfg.v_unamb());
+                cfg.n_samples, cfg.range_res(), cfg.r_max(), cfg.vel_res(), cfg.v_unamb(),
+                cfg.sr.enable ? "on" : "off");
 
     SignalProcessor sp(cfg);
     Tracker trk(cfg);
@@ -157,12 +163,13 @@ int main(int argc, char** argv) {
 
         // ---- JSON lines (debug / verification)
         js << "{\"frame\":" << fi << ",\"t\":" << t << ",\"proc_ms\":" << res.proc_ms
-           << ",\"noise_db\":" << res.noise_floor_db << ",\"plots\":[";
+           << ",\"noise_db\":" << res.noise_floor_db << ",\"sr_tested\":" << res.sr_tested
+           << ",\"sr_split\":" << res.sr_split << ",\"plots\":[";
         for (size_t i = 0; i < res.plots.size(); ++i) {
             const auto& p = res.plots[i];
             js << (i ? "," : "") << "{\"r\":" << p.range_m << ",\"az\":" << deg(p.az_rad) << ",\"el\":"
                << deg(p.el_rad) << ",\"vr\":" << p.vr_mps << ",\"snr\":" << fin(p.snr_db) << ",\"rcs\":" << fin(p.rcs_dbsm)
-               << ",\"md\":" << fin(p.md_ratio) << "}";
+               << ",\"md\":" << fin(p.md_ratio) << ",\"sr\":" << p.sr << ",\"sep\":" << p.sr_sep_m << "}";
         }
         js << "],\"tracks\":[";
         bool first = true;
@@ -182,8 +189,9 @@ int main(int argc, char** argv) {
 
         int nconf = 0;
         for (const auto& t : trk.tracks()) nconf += t.confirmed;
-        std::printf("frame %3u  t=%5.2fs  plots %2zu  tracks %2d  proc %6.1f ms%s\n", fi, t, res.plots.size(),
-                    nconf, res.proc_ms, spot.active ? "  [spotlight]" : "");
+        std::printf("frame %3u  t=%5.2fs  plots %2zu  tracks %2d  proc %6.1f ms  super-res %d/%d split%s\n", fi, t,
+                    res.plots.size(), nconf, res.proc_ms, res.sr_split, res.sr_tested,
+                    spot.active ? "  [spotlight]" : "");
     }
     std::printf("mean processing time per CPI: %.1f ms\n", total_ms / std::max<uint32_t>(1, sh.n_frames));
     return 0;

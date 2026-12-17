@@ -11,7 +11,27 @@ A staring (holographic) 6 TX × 48 RX MIMO radar in the **same 163 × 203 × 57 
 | 3. Antenna design | [docs/02_Antenna.md](docs/02_Antenna.md), [docs/06_EM_Simulation.md](docs/06_EM_Simulation.md) | `antenna/array_design.py` → element CSV/JSON, beam patterns; `antenna/em/` → full-wave FEM (EMerge) of the element, scan-optimised on Modal |
 | 4. Enclosure (FreeCAD) | [docs/04_Mechanical.md](docs/04_Mechanical.md) | `mech/build_enclosure.py` → `mech/out/HG1_enclosure.FCStd / .step / *.stl` |
 | 5. Render (Blender) | [docs/04_Mechanical.md](docs/04_Mechanical.md) | `mech/render_blender.py` → `render/*.png`, `HG1_scene.blend` |
-| 6. Firmware | [firmware/README.md](firmware/README.md) | Versal DSP chain + tracker (C++), STM32 housekeeping (C), simulator + verification |
+| 6. Firmware | [firmware/README.md](firmware/README.md), [docs/07_Range_SuperResolution.md](docs/07_Range_SuperResolution.md) | Versal DSP chain + tracker (C++), range super-resolution, STM32 housekeeping (C), simulator + verification |
+
+## Range super-resolution: two drones 30 cm apart
+
+The 250 MHz chirp gives 0.6 m range bins. Two drones flying one behind the other, at the same angle and the same speed, used to show up as **one** target. A software-only stage in the DSP chain now separates them down to about 30 cm, with no new hardware and no extra bandwidth. It is inspired by DGIST's *envelope-symmetric beat-signal extrapolation* (Kim et al., IEEE TAES 2026).
+
+How it works:
+
+- The envelope of two merged echoes is mirror-symmetric, and its period gives their separation directly.
+- The radar uses that period to decide a pair is present. A two-target fit on the raw beat signal then places both drones.
+- It splits a plot only when the envelope and the fit agree.
+
+| | Super-resolution off | Super-resolution on |
+|---|---|---|
+| Two quadcopters 30 cm apart (end-to-end simulation, 24 CPIs) | 0 / 24 resolved | **24 / 24 resolved**, range RMSE **1 cm**, separation 0.303 m |
+| Lone drone split by mistake | 0 | **0** |
+| 30 cm pairs, Monte Carlo, 35 dB per echo | 0 % | **95 %** |
+
+![super-resolution](firmware/sim/results/superres_ranges.png)
+
+**Limits:** reliable 30 cm separation needs about 30 dB SNR per drone. That is about 400 m for a Phantom-class pair (about 600 m with the GaN spotlight); farther pairs are reported as one target, as before. It handles two echoes per cell and is validated in simulation only. Details: [docs/07_Range_SuperResolution.md](docs/07_Range_SuperResolution.md).
 
 ## Regenerate everything
 

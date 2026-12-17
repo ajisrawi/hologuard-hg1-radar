@@ -8,6 +8,7 @@
 #include <numeric>
 
 #include "holo/pipeline.hpp"
+#include "holo/superres.hpp"
 
 namespace holo {
 
@@ -291,9 +292,90 @@ Plot SignalProcessor::extract(int s, int dm, int m) {
     return p;
 }
 
+// ----------------------------------------------------------------- 7
+// Fast-time (beat) signal of one plot, rebuilt from the raw ADC cube so it is NOT range-
+// windowed: steer the 288 virtual channels to the plot's (u, v), Doppler-filter each TX on
+// its DDMA line (Hann in slow time, as the main chain) and remove the range walk of the
+// plot's radial velocity across the CPI (at 50 ms a 14 m/s target moves > 1 range bin).
+//   y[n] = sum_r sum_l b_r[l] x_r[l][n] exp(-j2pi kappa_l n / N)
+// On the Versal this is one extra pass over the DDR cube for all flagged plots (AIE-ML).
+std::vector<std::complex<double>> SignalProcessor::plot_fast_time(const Plot& p, double* noise_var) const {
+    using cd = std::complex<double>;
+    const int nl = c_.n_chirps, N = ns_;
+    const double lam = c_.lambda();
+    const double u = std::sin(p.az_rad) * std::cos(p.el_rad), v = std::sin(p.el_rad);
+    std::vector<cd> b(size_t(nrx_) * nl);
+    double b2 = 0.0;
+    std::vector<cd> wk(ntx_);
+    for (int r = 0; r < nrx_; ++r) {
+        for (int k = 0; k < ntx_; ++k) {
+            const size_t vi = size_t(k) * nrx_ + r;
+            const double ph = 2.0 * kPi * (grid_[vi].ix * c_.pitch_m * u + grid_[vi].iy * c_.pitch_m * v) / lam;
+            wk[k] = cd(cal_[vi]) * double(tap_[vi]) * std::polar(1.0, ph);
+        }
+        for (int l = 0; l < nl; ++l) {
+            cd acc = 0;
+            for (int k = 0; k < ntx_; ++k) {
+                const int dk = (p.dbin + nb_ * k) % nd_;
+                acc += wk[k] * std::polar(1.0, -2.0 * kPi * double(dk) * l / nd_);
+            }
+            b[size_t(r) * nl + l] = acc * double(win_d_[l]);
+            b2 += std::norm(b[size_t(r) * nl + l]);
+        }
+    }
+    std::vector<cd> y(N, cd{}), z(N);
+    for (int l = 0; l < nl; ++l) {
+        std::fill(z.begin(), z.end(), cd{});
+        for (int r = 0; r < nrx_; ++r) {
+            const cd w = b[size_t(r) * nl + l];
+            const int16_t* src = iq_ + (size_t(r) * nl + l) * N * 2;
+            for (int n = 0; n < N; ++n) z[n] += w * cd(src[2 * n], src[2 * n + 1]);
+        }
+        const double kappa = p.vr_mps * (l - 0.5 * (nl - 1)) * c_.t_pri_s / c_.range_res();   // bins
+        const cd rot = std::polar(1.0, -2.0 * kPi * kappa / N);
+        cd ph = 1.0;
+        for (int n = 0; n < N; ++n, ph *= rot) y[n] += z[n] * ph;
+    }
+    // raw noise per sample from the range-Doppler noise floor: pmap noise = nrx sigma^2 sum(wr^2) sum(wd^2)
+    double wr2 = 0, wd2 = 0;
+    for (float w : win_r_) wr2 += double(w) * w;
+    for (int l = 0; l < nl; ++l) wd2 += double(win_d_[l]) * win_d_[l];
+    *noise_var = noise_bin_ / (nrx_ * wr2 * wd2) * b2;
+    return y;
+}
+
+bool SignalProcessor::super_resolve(const Plot& p, Plot out[2]) {
+    if (!c_.sr.enable || !iq_ || p.snr_db < c_.sr.min_plot_snr_db) return false;
+    double nv = 1.0;
+    const auto y = plot_fast_time(p, &nv);
+    const PairResult r = resolve_pair(y, p.range_m / c_.range_res(), nv, c_.sr);
+    if (std::getenv("HG1_DEBUG_SR"))
+        std::fprintf(stderr, "sr r=%.2f vr=%.2f snr=%.1f glrt=%.1f comp=%.1f/%.1f sep_fit=%.3f sep_ese=%.3f r2=%.3f -> %d\n",
+                     p.range_m, p.vr_mps, p.snr_db, r.glrt_db, r.comp_snr_db[0], r.comp_snr_db[1], r.f[1] - r.f[0],
+                     r.ese_sep_bins, r.ese_r2, int(r.split));
+    if (!r.split) return false;
+    const double e0 = std::norm(r.amp[0]), e1 = std::norm(r.amp[1]), et = e0 + e1;
+    for (int i = 0; i < 2; ++i) {
+        Plot q = p;
+        const double share_db = 10.0 * std::log10((i ? e1 : e0) / et);
+        q.range_m = r.f[i] * c_.range_res();
+        q.snr_db = p.snr_db + share_db;
+        q.rcs_dbsm = p.rcs_dbsm + share_db;
+        const double ce = std::cos(q.el_rad);
+        q.x = q.range_m * std::sin(q.az_rad) * ce;
+        q.y = q.range_m * std::cos(q.az_rad) * ce;
+        q.z = q.range_m * std::sin(q.el_rad);
+        q.sr = i + 1;
+        q.sr_sep_m = (r.f[1] - r.f[0]) * c_.range_res();
+        out[i] = q;
+    }
+    return true;
+}
+
 CpiResult SignalProcessor::process(const int16_t* iq, double) {
     auto t0 = std::chrono::steady_clock::now();
     CpiResult out;
+    iq_ = iq;
     range_doppler(iq);
     build_power_map();
 
@@ -340,8 +422,20 @@ CpiResult SignalProcessor::process(const int16_t* iq, double) {
                     ++out.ddma_rejects;
                     continue;
                 }
-                out.plots.push_back(extract(s, dm, mbest));
+                const Plot pl = extract(s, dm, mbest);
+                Plot two[2];
+                if (c_.sr.enable && pl.snr_db >= c_.sr.min_plot_snr_db) {
+                    ++out.sr_tested;
+                    if (super_resolve(pl, two)) {
+                        ++out.sr_split;
+                        out.plots.push_back(two[0]);
+                        out.plots.push_back(two[1]);
+                        continue;
+                    }
+                }
+                out.plots.push_back(pl);
             }
+    iq_ = nullptr;
     out.noise_floor_db = 10.0 * std::log10(noise_bin_);
     out.proc_ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
     return out;

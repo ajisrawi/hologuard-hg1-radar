@@ -14,6 +14,21 @@ constexpr double kPi = 3.14159265358979323846;
 
 struct Vec2 { double x, y; };            // metres, x = azimuth axis, y = elevation axis (up)
 
+// Range super-resolution of two echoes closer than one range bin (superres.cpp):
+// envelope-symmetric extrapolation (Kim et al., IEEE TAES 2026) + two-target LS fit,
+// run only on detections that fail a single-target test.
+struct SuperResParams {
+    bool enable = true;
+    double min_plot_snr_db = 15.0;       // do not attempt below this detection SNR
+    double glrt_db = 13.0;               // two- vs one-target residual drop (x noise power)
+    double min_comp_snr_db = 8.0;        // each resolved echo must itself be detectable
+    double min_sep_bins = 0.12;          // closer than this is reported as one target
+    double max_sep_bins = 1.4;           // farther apart the normal chain already resolves them
+    double ese_max_factor = 2.0;         // extrapolated / measured record length
+    double ese_consistency_bins = 0.10;  // fitted separation must match the envelope period:
+    double ese_consistency_rel = 0.35;   //   abs(sep_fit - sep_ese) < bins + rel * sep_fit
+};
+
 struct RadarConfig {
     // ---- RF / waveform -------------------------------------------------
     double f0_hz = 16.0e9;
@@ -47,6 +62,7 @@ struct RadarConfig {
     int min_range_bin = 6;               // TX/RX leakage + near-field blanking
     double ddma_margin_db = 0.25;        // best vs 2nd-best sub-band hypothesis (coherent beam)
     int max_range_margin = 4;            // anti-alias roll-off / leakage wrap at the top of the IF band
+    SuperResParams sr;
 
     // ---- derived --------------------------------------------------------
     int n_tx() const { return int(tx.size()); }
@@ -77,6 +93,15 @@ struct RadarConfig {
     static RadarConfig sim_long_range() {
         RadarConfig c;
         c.bw_hz = 50e6;
+        c.n_samples = 512;
+        c.n_chirps = 128;
+        c.cfar_train_r = 8;
+        return hg1_geometry(c);
+    }
+    // Super-resolution test profile: production 0.6 m range bins (250 MHz chirp) with a
+    // laptop-sized cube (512 samples -> 307 m instrumented, 128 chirps).
+    static RadarConfig sim_superres() {
+        RadarConfig c;
         c.n_samples = 512;
         c.n_chirps = 128;
         c.cfar_train_r = 8;

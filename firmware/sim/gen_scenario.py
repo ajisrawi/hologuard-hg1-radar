@@ -12,6 +12,9 @@ Writes  sim/out/scenario.iq  (+ truth.json) for firmware/dsp hg1_radard.
 The generator shares NO code with the C++ chain -- it is the independent
 reference used to verify the firmware.
     python firmware/sim/gen_scenario.py [--frames 24] [--period 0.1]
+    python firmware/sim/gen_scenario.py --profile superres     (-> sim/out_superres)
+The superres profile uses the production 250 MHz chirp (0.6 m bins) and a scene with two
+quadcopters 30 cm apart in range at the same angle and velocity, plus a lone quadcopter.
 """
 import argparse
 import json
@@ -29,9 +32,10 @@ import hg1_params as P  # noqa: E402
 from radarlib import staring_snr_db  # noqa: E402
 
 C = 299_792_458.0
-# ---- sim profile (must match RadarConfig::sim_long_range) ------------------
+# ---- sim profile (must match RadarConfig::sim_long_range / sim_superres) -----
+PROFILE = sys.argv[sys.argv.index("--profile") + 1] if "--profile" in sys.argv else "sim_long_range"
 F0 = P.F0_GHZ * 1e9
-BW = 50e6
+BW = 250e6 if PROFILE == "superres" else 50e6
 T_CHIRP = 75e-6
 T_PRI = 80e-6
 NS = 512
@@ -98,6 +102,24 @@ def scene():
     return T
 
 
+PAIR_SEP_M = 0.30
+
+
+def scene_superres():
+    """Two quadcopters one behind the other (30 cm apart along the line of sight, same
+    velocity), a lone quadcopter as the false-split reference, static clutter."""
+    T = []
+    los = sph(1.0, 12, 4)
+    v = list(-6.0 * los + np.array([0.0, 0.3, 0.0]))                     # inbound 6 m/s, slight climb
+    T.append(Target("pairA", "UAS-rotary", 0.02, sph(190, 12, 4), v, rotors=4, rpm=5600))
+    T.append(Target("pairB", "UAS-rotary", 0.02, sph(190 + PAIR_SEP_M, 12, 4), v, rotors=4, rpm=5900))
+    T.append(Target("solo", "UAS-rotary", 0.02, sph(140, -25, 3), [4.0, 0.0, -8.0], rotors=4, rpm=6200))
+    for name, rcs, r, az, el in (("building", 300, 280, -12, 0.5), ("mast", 40, 230, 35, 2.0),
+                                 ("fence", 8, 90, -8, -2.0)):
+        T.append(Target(name, "clutter", rcs, sph(r, az, el), [0, 0, 0]))
+    return T
+
+
 def snr_total(rcs, r):
     """Coherent SNR (linear) of one CPI over all 288 virtual channels."""
     db = staring_snr_db(pt_w=P.PT_TOTAL_W, g_tx_dbi=P.G_ELEM_DBI, g_rx_elem_dbi=P.G_ELEM_DBI,
@@ -139,14 +161,16 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--frames", type=int, default=24)
     ap.add_argument("--period", type=float, default=0.1)
-    ap.add_argument("--out", default=os.path.join(HERE, "out"))
+    ap.add_argument("--profile", default="sim_long_range", choices=["sim_long_range", "superres"])
+    ap.add_argument("--out", default=None)
     a = ap.parse_args()
+    a.out = a.out or os.path.join(HERE, "out_superres" if a.profile == "superres" else "out")
     os.makedirs(a.out, exist_ok=True)
     rng = np.random.default_rng(7)
-    targets = scene()
+    targets = scene_superres() if a.profile == "superres" else scene()
     scale = 8.5                                   # noise sigma ~6 LSB per I/Q (AD9083 back-off)
     path = os.path.join(a.out, "scenario.iq")
-    truth = {"profile": "sim_long_range", "frame_period_s": a.period, "frames": []}
+    truth = {"profile": a.profile, "frame_period_s": a.period, "bw_hz": BW, "frames": []}
     with open(path, "wb") as fh:
         fh.write(struct.pack("<8sIIIIId", b"HG1IQ\0\0\0", 1, a.frames, NRX, NL, NS, a.period))
         for fi in range(a.frames):

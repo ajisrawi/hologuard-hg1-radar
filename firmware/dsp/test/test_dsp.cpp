@@ -5,7 +5,10 @@
 #include <set>
 #include <vector>
 
+#include <random>
+
 #include "holo/pipeline.hpp"
+#include "holo/superres.hpp"
 
 using namespace holo;
 static int g_pass = 0, g_fail = 0;
@@ -117,12 +120,80 @@ static void test_tracker() {
     CHECK(tk.cls == TrackClass::UAS_Rotary, "classified UAS-rotary (%s)", to_string(tk.cls));
 }
 
+// two (or one) complex tones + CN(0,1) noise; f in bins, snr_db = integrated SNR of tone 1
+static std::vector<cd> tones(std::mt19937& g, int N, const std::vector<double>& f, double snr_db, double ratio_db) {
+    std::normal_distribution<double> nd(0.0, std::sqrt(0.5));
+    std::uniform_real_distribution<double> ph(0.0, 2 * kPi);
+    std::vector<cd> y(N);
+    for (int n = 0; n < N; ++n) y[n] = cd(nd(g), nd(g));
+    for (size_t i = 0; i < f.size(); ++i) {
+        const double a = std::sqrt(std::pow(10.0, snr_db / 10) / N) * (i ? std::pow(10.0, ratio_db / 20) : 1.0);
+        const double p0 = ph(g);
+        for (int n = 0; n < N; ++n) y[n] += std::polar(a, 2 * kPi * f[i] * n / N + p0);
+    }
+    return y;
+}
+
+static void test_superres() {
+    std::printf("test_superres\n");
+    // 1. ESE mirror law on noise-free tones 0.5 bin apart: the extrapolated samples ARE the
+    //    continuation. How far it can extend depends on where the envelope extrema fall:
+    //    an extremum near the record edge (phase step 0.32 rad) allows ~1.8x, one mid-record
+    //    (phase step 1.7 rad) almost nothing -- the two-target fit does not rely on it.
+    for (double dphi : {0.319, 1.7}) {
+        const int N = 256;
+        const double f1 = -0.2, f2 = 0.3;                   // demodulated, 0.5 bin apart
+        std::vector<cd> full(3 * N), y(N);
+        for (int n = -N; n < 2 * N; ++n)
+            full[n + N] = std::polar(1.0, 2 * kPi * f1 * n / N + 0.4) + std::polar(0.7, 2 * kPi * f2 * n / N + 0.4 + dphi);
+        for (int n = 0; n < N; ++n) y[n] = full[n + N];
+        const EseResult e = ese_extrapolate(y, 2.0, 0.12, 1.4);
+        double err = 0, ref = 0;
+        for (size_t i = 0; i < e.ext.size(); ++i) {
+            const int n = e.start + int(i);
+            if (n >= 0 && n < N) continue;
+            err += std::norm(e.ext[i] - full[n + N]);
+            ref += std::norm(full[n + N]);
+        }
+        std::printf("  ESE, phase step %.2f rad: record extended %.2fx, separation %.3f bins\n", dphi, e.factor,
+                    e.sep_bins);
+        if (dphi < 1.0) CHECK(e.factor > 1.6, "ESE extended the record %.2fx", e.factor);
+        CHECK(std::fabs(e.sep_bins - 0.5) < 0.02, "envelope period gives separation %.3f bins (0.500)", e.sep_bins);
+        CHECK(err <= 1e-3 * ref, "extrapolated samples match the true signal (rel err %.1e)", err / std::max(ref, 1e-30));
+    }
+    // 2. 30 cm (0.5 bin at 0.6 m) pairs, random phases; 3. single targets (false splits)
+    std::mt19937 g(12345);
+    std::uniform_real_distribution<double> jit(-0.5, 0.5);
+    SuperResParams p;
+    const int N = 256, T = 100;
+    for (double ratio : {0.0, -6.0}) {
+        int ok = 0;
+        for (int t = 0; t < T; ++t) {
+            const double fc = 80.0 + jit(g), f1 = fc - 0.25, f2 = fc + 0.25;
+            const auto y = tones(g, N, {f1, f2}, 30.0, ratio);
+            const PairResult r = resolve_pair(y, std::round(fc), 1.0, p);
+            ok += r.split && std::fabs(r.f[0] - f1) * 0.6 < 0.075 && std::fabs(r.f[1] - f2) * 0.6 < 0.075;
+        }
+        std::printf("  30 cm pair, SNR 30 dB, echo ratio %+.0f dB: %d/%d resolved within 7.5 cm\n", ratio, ok, T);
+        CHECK(ok >= (ratio < 0 ? 60 : 85), "30 cm pair, ratio %+.0f dB: %d/%d", ratio, ok, T);
+    }
+    int fs = 0;
+    for (int t = 0; t < 2 * T; ++t) {
+        const double fc = 80.0 + jit(g);
+        const auto y = tones(g, N, {fc}, 30.0, 0.0);
+        fs += resolve_pair(y, std::round(fc), 1.0, p).split;
+    }
+    std::printf("  single target, SNR 30 dB: %d/%d false splits\n", fs, 2 * T);
+    CHECK(fs <= 2, "single target, SNR 30 dB: %d/%d false splits", fs, 2 * T);
+}
+
 int main() {
     test_fft();
     test_virtual_array();
     test_ddma_shift();
     test_spotlight();
     test_tracker();
+    test_superres();
     std::printf("\n%d checks passed, %d failed\n", g_pass, g_fail);
     return g_fail ? 1 : 0;
 }

@@ -7,11 +7,13 @@ if(NOT CMAKE_BUILD_TYPE)
 endif()
 
 # ---- Versal APU daemon + reference DSP chain (aarch64 Linux or host) ----
-add_library(holo dsp/src/signal_processor.cpp dsp/src/tracker.cpp)
+add_library(holo dsp/src/signal_processor.cpp dsp/src/superres.cpp dsp/src/tracker.cpp)
 target_include_directories(holo PUBLIC dsp/include)
 add_executable(hg1_radard dsp/app/hg1_radard.cpp)
 target_link_libraries(hg1_radard holo)
 add_executable(test_dsp dsp/test/test_dsp.cpp)
+add_executable(bench_superres dsp/test/bench_superres.cpp)
+target_link_libraries(bench_superres holo)
 target_link_libraries(test_dsp holo)
 
 # ---- STM32 housekeeping firmware, host build against the BSP model ------

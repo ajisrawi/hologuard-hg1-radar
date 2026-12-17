@@ -1,0 +1,634 @@
+{
+ "true_separation_m": 0.3,
+ "range_bin_m": 0.6,
+ "tolerance_m": 0.075,
+ "off": {
+  "frames": 24,
+  "pair_resolved_frames": 0,
+  "pair_resolved_pct": 0.0,
+  "pair_two_plot_frames": 0,
+  "pair_range_rmse_m": null,
+  "pair_sep_mean_m": null,
+  "pair_sep_std_m": null,
+  "solo_detected_frames": 13,
+  "solo_false_splits": 0,
+  "mean_proc_ms": 212.2,
+  "per_frame": [
+   {
+    "frame": 0,
+    "n_plots": 1,
+    "ranges": [
+     190.136
+    ],
+    "truth": [
+     189.97,
+     190.27
+    ],
+    "resolved": false
+   },
+   {
+    "frame": 1,
+    "n_plots": 1,
+    "ranges": [
+     189.489
+    ],
+    "truth": [
+     189.372,
+     189.672
+    ],
+    "resolved": false
+   },
+   {
+    "frame": 2,
+    "n_plots": 1,
+    "ranges": [
+     188.939
+    ],
+    "truth": [
+     188.774,
+     189.074
+    ],
+    "resolved": false
+   },
+   {
+    "frame": 3,
+    "n_plots": 1,
+    "ranges": [
+     188.337
+    ],
+    "truth": [
+     188.176,
+     188.476
+    ],
+    "resolved": false
+   },
+   {
+    "frame": 4,
+    "n_plots": 1,
+    "ranges": [
+     187.736
+    ],
+    "truth": [
+     187.578,
+     187.878
+    ],
+    "resolved": false
+   },
+   {
+    "frame": 5,
+    "n_plots": 1,
+    "ranges": [
+     187.097
+    ],
+    "truth": [
+     186.98,
+     187.28
+    ],
+    "resolved": false
+   },
+   {
+    "frame": 6,
+    "n_plots": 1,
+    "ranges": [
+     186.51
+    ],
+    "truth": [
+     186.382,
+     186.682
+    ],
+    "resolved": false
+   },
+   {
+    "frame": 7,
+    "n_plots": 1,
+    "ranges": [
+     185.907
+    ],
+    "truth": [
+     185.784,
+     186.084
+    ],
+    "resolved": false
+   },
+   {
+    "frame": 8,
+    "n_plots": 1,
+    "ranges": [
+     185.358
+    ],
+    "truth": [
+     185.187,
+     185.487
+    ],
+    "resolved": false
+   },
+   {
+    "frame": 9,
+    "n_plots": 1,
+    "ranges": [
+     184.763
+    ],
+    "truth": [
+     184.589,
+     184.889
+    ],
+    "resolved": false
+   },
+   {
+    "frame": 10,
+    "n_plots": 1,
+    "ranges": [
+     184.134
+    ],
+    "truth": [
+     183.991,
+     184.291
+    ],
+    "resolved": false
+   },
+   {
+    "frame": 11,
+    "n_plots": 1,
+    "ranges": [
+     183.503
+    ],
+    "truth": [
+     183.393,
+     183.693
+    ],
+    "resolved": false
+   },
+   {
+    "frame": 12,
+    "n_plots": 1,
+    "ranges": [
+     182.956
+    ],
+    "truth": [
+     182.795,
+     183.095
+    ],
+    "resolved": false
+   },
+   {
+    "frame": 13,
+    "n_plots": 1,
+    "ranges": [
+     182.331
+    ],
+    "truth": [
+     182.197,
+     182.497
+    ],
+    "resolved": false
+   },
+   {
+    "frame": 14,
+    "n_plots": 1,
+    "ranges": [
+     181.774
+    ],
+    "truth": [
+     181.599,
+     181.899
+    ],
+    "resolved": false
+   },
+   {
+    "frame": 15,
+    "n_plots": 1,
+    "ranges": [
+     181.169
+    ],
+    "truth": [
+     181.002,
+     181.302
+    ],
+    "resolved": false
+   },
+   {
+    "frame": 16,
+    "n_plots": 1,
+    "ranges": [
+     180.555
+    ],
+    "truth": [
+     180.404,
+     180.704
+    ],
+    "resolved": false
+   },
+   {
+    "frame": 17,
+    "n_plots": 1,
+    "ranges": [
+     179.948
+    ],
+    "truth": [
+     179.806,
+     180.106
+    ],
+    "resolved": false
+   },
+   {
+    "frame": 18,
+    "n_plots": 1,
+    "ranges": [
+     179.39
+    ],
+    "truth": [
+     179.208,
+     179.508
+    ],
+    "resolved": false
+   },
+   {
+    "frame": 19,
+    "n_plots": 1,
+    "ranges": [
+     178.767
+    ],
+    "truth": [
+     178.61,
+     178.91
+    ],
+    "resolved": false
+   },
+   {
+    "frame": 20,
+    "n_plots": 1,
+    "ranges": [
+     178.187
+    ],
+    "truth": [
+     178.012,
+     178.312
+    ],
+    "resolved": false
+   },
+   {
+    "frame": 21,
+    "n_plots": 1,
+    "ranges": [
+     177.585
+    ],
+    "truth": [
+     177.415,
+     177.715
+    ],
+    "resolved": false
+   },
+   {
+    "frame": 22,
+    "n_plots": 1,
+    "ranges": [
+     176.956
+    ],
+    "truth": [
+     176.817,
+     177.117
+    ],
+    "resolved": false
+   },
+   {
+    "frame": 23,
+    "n_plots": 1,
+    "ranges": [
+     176.353
+    ],
+    "truth": [
+     176.219,
+     176.519
+    ],
+    "resolved": false
+   }
+  ]
+ },
+ "on": {
+  "frames": 24,
+  "pair_resolved_frames": 24,
+  "pair_resolved_pct": 100.0,
+  "pair_two_plot_frames": 24,
+  "pair_range_rmse_m": 0.01,
+  "pair_sep_mean_m": 0.303,
+  "pair_sep_std_m": 0.014,
+  "solo_detected_frames": 13,
+  "solo_false_splits": 0,
+  "mean_proc_ms": 332.4,
+  "per_frame": [
+   {
+    "frame": 0,
+    "n_plots": 2,
+    "ranges": [
+     189.957,
+     190.288
+    ],
+    "truth": [
+     189.97,
+     190.27
+    ],
+    "resolved": true
+   },
+   {
+    "frame": 1,
+    "n_plots": 2,
+    "ranges": [
+     189.363,
+     189.669
+    ],
+    "truth": [
+     189.372,
+     189.672
+    ],
+    "resolved": true
+   },
+   {
+    "frame": 2,
+    "n_plots": 2,
+    "ranges": [
+     188.77,
+     189.075
+    ],
+    "truth": [
+     188.774,
+     189.074
+    ],
+    "resolved": true
+   },
+   {
+    "frame": 3,
+    "n_plots": 2,
+    "ranges": [
+     188.174,
+     188.485
+    ],
+    "truth": [
+     188.176,
+     188.476
+    ],
+    "resolved": true
+   },
+   {
+    "frame": 4,
+    "n_plots": 2,
+    "ranges": [
+     187.574,
+     187.874
+    ],
+    "truth": [
+     187.578,
+     187.878
+    ],
+    "resolved": true
+   },
+   {
+    "frame": 5,
+    "n_plots": 2,
+    "ranges": [
+     186.97,
+     187.274
+    ],
+    "truth": [
+     186.98,
+     187.28
+    ],
+    "resolved": true
+   },
+   {
+    "frame": 6,
+    "n_plots": 2,
+    "ranges": [
+     186.362,
+     186.662
+    ],
+    "truth": [
+     186.382,
+     186.682
+    ],
+    "resolved": true
+   },
+   {
+    "frame": 7,
+    "n_plots": 2,
+    "ranges": [
+     185.797,
+     186.069
+    ],
+    "truth": [
+     185.784,
+     186.084
+    ],
+    "resolved": true
+   },
+   {
+    "frame": 8,
+    "n_plots": 2,
+    "ranges": [
+     185.185,
+     185.49
+    ],
+    "truth": [
+     185.187,
+     185.487
+    ],
+    "resolved": true
+   },
+   {
+    "frame": 9,
+    "n_plots": 2,
+    "ranges": [
+     184.586,
+     184.881
+    ],
+    "truth": [
+     184.589,
+     184.889
+    ],
+    "resolved": true
+   },
+   {
+    "frame": 10,
+    "n_plots": 2,
+    "ranges": [
+     183.975,
+     184.295
+    ],
+    "truth": [
+     183.991,
+     184.291
+    ],
+    "resolved": true
+   },
+   {
+    "frame": 11,
+    "n_plots": 2,
+    "ranges": [
+     183.369,
+     183.706
+    ],
+    "truth": [
+     183.393,
+     183.693
+    ],
+    "resolved": true
+   },
+   {
+    "frame": 12,
+    "n_plots": 2,
+    "ranges": [
+     182.811,
+     183.099
+    ],
+    "truth": [
+     182.795,
+     183.095
+    ],
+    "resolved": true
+   },
+   {
+    "frame": 13,
+    "n_plots": 2,
+    "ranges": [
+     182.185,
+     182.488
+    ],
+    "truth": [
+     182.197,
+     182.497
+    ],
+    "resolved": true
+   },
+   {
+    "frame": 14,
+    "n_plots": 2,
+    "ranges": [
+     181.597,
+     181.905
+    ],
+    "truth": [
+     181.599,
+     181.899
+    ],
+    "resolved": true
+   },
+   {
+    "frame": 15,
+    "n_plots": 2,
+    "ranges": [
+     180.976,
+     181.3
+    ],
+    "truth": [
+     181.002,
+     181.302
+    ],
+    "resolved": true
+   },
+   {
+    "frame": 16,
+    "n_plots": 2,
+    "ranges": [
+     180.405,
+     180.71
+    ],
+    "truth": [
+     180.404,
+     180.704
+    ],
+    "resolved": true
+   },
+   {
+    "frame": 17,
+    "n_plots": 2,
+    "ranges": [
+     179.815,
+     180.102
+    ],
+    "truth": [
+     179.806,
+     180.106
+    ],
+    "resolved": true
+   },
+   {
+    "frame": 18,
+    "n_plots": 2,
+    "ranges": [
+     179.205,
+     179.493
+    ],
+    "truth": [
+     179.208,
+     179.508
+    ],
+    "resolved": true
+   },
+   {
+    "frame": 19,
+    "n_plots": 2,
+    "ranges": [
+     178.619,
+     178.911
+    ],
+    "truth": [
+     178.61,
+     178.91
+    ],
+    "resolved": true
+   },
+   {
+    "frame": 20,
+    "n_plots": 2,
+    "ranges": [
+     178.012,
+     178.313
+    ],
+    "truth": [
+     178.012,
+     178.312
+    ],
+    "resolved": true
+   },
+   {
+    "frame": 21,
+    "n_plots": 2,
+    "ranges": [
+     177.413,
+     177.721
+    ],
+    "truth": [
+     177.415,
+     177.715
+    ],
+    "resolved": true
+   },
+   {
+    "frame": 22,
+    "n_plots": 2,
+    "ranges": [
+     176.83,
+     177.117
+    ],
+    "truth": [
+     176.817,
+     177.117
+    ],
+    "resolved": true
+   },
+   {
+    "frame": 23,
+    "n_plots": 2,
+    "ranges": [
+     176.221,
+     176.519
+    ],
+    "truth": [
+     176.219,
+     176.519
+    ],
+    "resolved": true
+   }
+  ]
+ },
+ "pass": true
+}

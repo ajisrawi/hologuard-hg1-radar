@@ -29,6 +29,8 @@ struct Plot {
     double x = 0, y = 0, z = 0;          // radar frame: x right, y boresight, z up
     double md_ratio = 0;                 // micro-Doppler off-line / body energy
     int rbin = 0, dbin = 0;
+    int sr = 0;                          // 1/2: one of two echoes split by range super-resolution
+    double sr_sep_m = 0;                 // resolved separation of the pair (m)
 };
 
 enum class TrackClass : uint8_t { Unknown = 0, UAS_Rotary = 1, UAS_FixedWing = 2, Bird = 3, Ground = 4 };
@@ -51,6 +53,7 @@ struct CpiResult {
     std::vector<Plot> plots;
     double noise_floor_db = 0;
     int cells_tested = 0, cfar_hits = 0, ddma_rejects = 0;
+    int sr_tested = 0, sr_split = 0;     // range super-resolution: plots examined / split in two
     double proc_ms = 0;
 };
 
@@ -70,6 +73,9 @@ private:
     float beamform_cell(int rbin, int d, int* best_az, int* best_el, std::vector<float>* map);
     void cfar(std::vector<char>& hit, std::vector<float>& thr) const;
     Plot extract(int rbin, int dmod, int m) ;
+    // fast-time signal of one plot (beam, Doppler line, range-migration compensated) from raw ADC
+    std::vector<std::complex<double>> plot_fast_time(const Plot& p, double* noise_var) const;
+    bool super_resolve(const Plot& p, Plot out[2]);
 
     RadarConfig c_;
     int ns_, nd_, nb_, nrx_, ntx_, nsub_;
@@ -84,6 +90,7 @@ private:
     std::vector<cf32> cal_;
     std::vector<cf32> beam_;                    // scratch az_fft x el_fft
     double noise_bin_ = 1.0;
+    const int16_t* iq_ = nullptr;               // raw cube of the CPI being processed
 };
 
 struct TrackerParams {

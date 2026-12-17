@@ -2,7 +2,7 @@
  "n_frames": 24,
  "false_plots_total": 6,
  "false_confirmed_tracks": 0,
- "mean_proc_ms": 197.66600000000003,
+ "mean_proc_ms": 248.12245833333336,
  "targets": {
   "phantom4": {
    "plot_detections": 9,
